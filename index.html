@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1a1a1a">
+<title>Auto Prestige</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+:root{
+  --rouge:#C0392B;--noir:#1a1a1a;--or:#C9A84C;
+  --bg:#f5f5f3;--bg2:#ffffff;--bg3:#ebebeb;
+  --txt:#1a1a1a;--txt2:#666;--brd:#e0e0dc;
+  --safe-bottom: env(safe-area-inset-bottom, 16px);
+}
+html,body{height:100%;background:var(--bg);color:var(--txt);font-family:'DM Sans',sans-serif;overflow:hidden;}
+
+/* ── LAYOUT ── */
+.app{display:flex;flex-direction:column;height:100vh;height:100dvh;}
+.topbar{
+  background:var(--noir);color:white;
+  padding:12px 16px 10px;
+  padding-top:calc(12px + env(safe-area-inset-top,0px));
+  display:flex;align-items:center;justify-content:space-between;flex-shrink:0;
+}
+.topbar-brand{font-family:'Bebas Neue',sans-serif;font-size:1.6rem;letter-spacing:3px;line-height:1;}
+.topbar-sub{font-size:9px;letter-spacing:3px;color:var(--or);margin-top:1px;}
+.topbar-kpis{display:flex;gap:16px;text-align:right;}
+.tkpi-val{font-family:'Bebas Neue',sans-serif;font-size:1.2rem;color:var(--rouge);line-height:1;}
+.tkpi-lbl{font-size:9px;color:#aaa;letter-spacing:1px;}
+
+.content{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;}
+.page{display:none;padding:12px 12px 8px;}
+.page.active{display:block;}
+
+/* ── BOTTOM NAV ── */
+.botnav{
+  display:flex;background:var(--bg2);border-top:1px solid var(--brd);flex-shrink:0;
+  padding-bottom:var(--safe-bottom);
+}
+.botnav-btn{
+  flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:10px 4px 6px;cursor:pointer;border:none;background:none;color:var(--txt2);
+  font-family:'DM Sans',sans-serif;font-size:10px;letter-spacing:.5px;gap:3px;transition:color .15s;
+}
+.botnav-btn .icon{font-size:20px;}
+.botnav-btn.active{color:var(--rouge);}
+.botnav-btn.active .tab-indicator{
+  display:block;width:20px;height:2px;background:var(--rouge);border-radius:1px;margin:0 auto;
+}
+.tab-indicator{display:none;}
+
+/* ── SEARCH & TOOLBAR ── */
+.toolbar{display:flex;gap:8px;margin-bottom:12px;align-items:center;}
+.search-wrap{flex:1;position:relative;}
+.search-wrap input{
+  width:100%;padding:10px 12px 10px 36px;border:1px solid var(--brd);
+  border-radius:8px;font-size:14px;background:var(--bg2);font-family:'DM Sans',sans-serif;
+  -webkit-appearance:none;
+}
+.search-wrap::before{content:'🔍';position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:14px;}
+.search-wrap input:focus{outline:none;border-color:var(--rouge);}
+.btn{
+  padding:10px 14px;font-size:12px;letter-spacing:.5px;cursor:pointer;
+  border-radius:8px;font-family:'DM Sans',sans-serif;border:none;font-weight:500;
+  -webkit-appearance:none;
+}
+.btn-primary{background:var(--rouge);color:white;}
+.btn-outline{background:var(--bg2);color:var(--noir);border:1px solid var(--brd);}
+.btn-gold{background:var(--or);color:white;}
+.btn-sm{padding:7px 12px;font-size:11px;}
+.btn-block{width:100%;text-align:center;padding:14px;font-size:14px;}
+
+/* ── FILTER PILLS ── */
+.pills{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px;scrollbar-width:none;}
+.pills::-webkit-scrollbar{display:none;}
+.pill{
+  white-space:nowrap;padding:6px 14px;border-radius:20px;font-size:12px;cursor:pointer;
+  border:1px solid var(--brd);background:var(--bg2);color:var(--txt2);flex-shrink:0;
+}
+.pill.active{background:var(--noir);color:white;border-color:var(--noir);}
+
+/* ── CAR CARDS ── */
+.car-card{
+  background:var(--bg2);border-radius:12px;border:1px solid var(--brd);
+  overflow:hidden;margin-bottom:10px;
+}
+.car-head{display:flex;gap:0;align-items:stretch;}
+.car-emoji{
+  width:72px;min-height:72px;display:flex;align-items:center;justify-content:center;
+  font-size:2.2rem;background:var(--bg3);flex-shrink:0;
+}
+.car-info{flex:1;padding:10px 12px;}
+.car-name{font-size:15px;font-weight:500;color:var(--noir);}
+.car-meta{font-size:12px;color:var(--txt2);margin-top:1px;}
+.badge{
+  display:inline-block;font-size:10px;letter-spacing:.5px;padding:3px 8px;
+  border-radius:4px;margin-top:5px;
+}
+.badge-dispo{background:#e8f5e9;color:#2e7d32;}
+.badge-reserve{background:#fff3e0;color:#e65100;}
+.badge-vendu{background:#ffebee;color:var(--rouge);}
+
+.car-prices{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:8px 12px;border-top:1px solid var(--brd);background:var(--bg);
+}
+.price-achat{font-size:11px;color:var(--txt2);}
+.price-vente{font-family:'Bebas Neue',sans-serif;font-size:1.3rem;color:var(--rouge);letter-spacing:1px;}
+.marge-pos{font-size:12px;color:#2e7d32;font-weight:500;}
+.marge-neg{font-size:12px;color:var(--rouge);font-weight:500;}
+
+.car-actions{display:flex;gap:8px;padding:8px 12px;border-top:1px solid var(--brd);}
+.car-actions .btn{flex:1;text-align:center;}
+
+/* ── EMPTY STATE ── */
+.empty{text-align:center;padding:3rem 1rem;color:var(--txt2);}
+.empty-icon{font-size:3rem;margin-bottom:8px;}
+.empty p{font-size:14px;}
+
+/* ── FAB ── */
+.fab{
+  position:fixed;right:16px;bottom:calc(70px + var(--safe-bottom));
+  width:56px;height:56px;border-radius:28px;background:var(--rouge);color:white;
+  font-size:1.6rem;border:none;cursor:pointer;box-shadow:0 4px 16px rgba(192,57,43,0.4);
+  display:flex;align-items:center;justify-content:center;z-index:50;
+  transition:transform .15s;
+}
+.fab:active{transform:scale(0.93);}
+
+/* ── DRAWER MODAL ── */
+.drawer-bg{
+  display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:200;
+  align-items:flex-end;
+}
+.drawer-bg.open{display:flex;}
+.drawer{
+  background:var(--bg2);border-radius:16px 16px 0 0;width:100%;
+  padding:0 0 calc(16px + var(--safe-bottom));
+  max-height:92dvh;overflow-y:auto;
+  animation:slideUp .25s ease;
+}
+@keyframes slideUp{from{transform:translateY(100%);}to{transform:translateY(0);}}
+.drawer-handle{width:36px;height:4px;background:var(--brd);border-radius:2px;margin:12px auto 16px;}
+.drawer-title{
+  font-family:'Bebas Neue',sans-serif;font-size:1.5rem;letter-spacing:2px;
+  padding:0 16px 12px;border-bottom:1px solid var(--brd);color:var(--noir);
+}
+.drawer-body{padding:16px;}
+.form-row{margin-bottom:14px;}
+.form-row label{display:block;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--txt2);margin-bottom:5px;}
+.form-row input,.form-row select{
+  width:100%;padding:12px;border:1px solid var(--brd);border-radius:8px;
+  font-size:15px;font-family:'DM Sans',sans-serif;background:var(--bg2);
+  -webkit-appearance:none;color:var(--txt);
+}
+.form-row input:focus,.form-row select:focus{outline:none;border-color:var(--rouge);}
+.form-2col{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.marge-preview{
+  background:var(--bg3);border-radius:8px;padding:12px;text-align:center;
+  font-size:13px;color:var(--txt2);margin-bottom:14px;
+}
+.marge-preview strong{font-family:'Bebas Neue',sans-serif;font-size:1.4rem;letter-spacing:1px;display:block;}
+.drawer-actions{display:flex;gap:10px;padding:0 16px;}
+
+/* ── CONTACTS DRAWER ── */
+.contact-card{
+  background:var(--bg2);border-radius:12px;border:1px solid var(--brd);
+  padding:12px 14px;margin-bottom:8px;display:flex;align-items:center;gap:12px;
+}
+.avatar{
+  width:42px;height:42px;border-radius:21px;background:var(--noir);
+  display:flex;align-items:center;justify-content:center;color:white;
+  font-weight:500;font-size:14px;flex-shrink:0;
+}
+.contact-info{flex:1;}
+.contact-name{font-size:14px;font-weight:500;color:var(--noir);}
+.contact-meta{font-size:12px;color:var(--txt2);margin-top:1px;}
+.contact-interest{font-size:11px;color:var(--or);margin-top:3px;}
+.contact-actions{display:flex;gap:6px;}
+.icon-btn{
+  width:36px;height:36px;border-radius:8px;border:1px solid var(--brd);
+  background:var(--bg2);display:flex;align-items:center;justify-content:center;
+  font-size:16px;cursor:pointer;
+}
+
+/* ── VENTES TABLE ── */
+.vente-row{
+  background:var(--bg2);border-radius:12px;border:1px solid var(--brd);
+  padding:12px 14px;margin-bottom:8px;
+}
+.vente-row-top{display:flex;justify-content:space-between;align-items:flex-start;}
+.vente-car{font-size:14px;font-weight:500;color:var(--noir);}
+.vente-badge{font-size:12px;padding:4px 10px;border-radius:6px;font-weight:500;}
+.vente-row-bot{display:flex;justify-content:space-between;margin-top:6px;font-size:12px;color:var(--txt2);}
+
+/* ── KPI CARDS ── */
+.kpi-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;}
+.kpi-card{background:var(--bg2);border:1px solid var(--brd);border-radius:10px;padding:12px 14px;}
+.kpi-lbl{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--txt2);margin-bottom:4px;}
+.kpi-val{font-family:'Bebas Neue',sans-serif;font-size:1.7rem;color:var(--rouge);line-height:1;}
+.kpi-sub{font-size:11px;color:var(--txt2);margin-top:2px;}
+
+/* ── BAR CHART ── */
+.chart-wrap{background:var(--bg2);border:1px solid var(--brd);border-radius:12px;padding:14px;margin-bottom:12px;}
+.chart-lbl{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--txt2);margin-bottom:12px;}
+.bar-chart{display:flex;align-items:flex-end;gap:5px;height:80px;}
+.bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;}
+.bar{width:100%;border-radius:3px 3px 0 0;}
+.bar-name{font-size:9px;color:var(--txt2);text-align:center;}
+.bar-val2{font-size:9px;color:var(--txt);font-weight:500;}
+
+/* ── DISTRIB ── */
+.distrib-row{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+.distrib-lbl{font-size:12px;color:var(--txt2);width:70px;flex-shrink:0;}
+.distrib-bg{flex:1;height:8px;background:var(--bg3);border-radius:4px;overflow:hidden;}
+.distrib-fill{height:100%;border-radius:4px;background:var(--rouge);}
+.distrib-n{font-size:12px;color:var(--txt);min-width:18px;text-align:right;}
+
+/* ── SECTION TITLE ── */
+.section-title{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--txt2);margin-bottom:10px;margin-top:4px;}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <div>
+      <div class="topbar-brand">Auto Prestige</div>
+      <div class="topbar-sub">Achat · Revente</div>
+    </div>
+    <div class="topbar-kpis">
+      <div><div class="tkpi-val" id="hStock">0</div><div class="tkpi-lbl">Stock</div></div>
+      <div><div class="tkpi-val" id="hMarge">0€</div><div class="tkpi-lbl">Marge</div></div>
+    </div>
+  </div>
+
+  <!-- CONTENT PAGES -->
+  <div class="content" id="content">
+
+    <!-- PAGE STOCK -->
+    <div class="page active" id="page-stock">
+      <div class="toolbar" style="margin-top:4px;">
+        <div class="search-wrap">
+          <input type="search" id="searchInput" placeholder="Rechercher..." oninput="renderStock()">
+        </div>
+      </div>
+      <div class="pills" id="filterPills">
+        <div class="pill active" data-filter="" onclick="setFilter(this,'')">Tous</div>
+        <div class="pill" data-filter="Disponible" onclick="setFilter(this,'Disponible')">Disponible</div>
+        <div class="pill" data-filter="Réservé" onclick="setFilter(this,'Réservé')">Réservé</div>
+        <div class="pill" data-filter="Vendu" onclick="setFilter(this,'Vendu')">Vendu</div>
+      </div>
+      <div id="carsGrid"></div>
+    </div>
+
+    <!-- PAGE CONTACTS -->
+    <div class="page" id="page-contacts">
+      <div class="section-title" style="margin-top:4px;">Acheteurs & prospects</div>
+      <div id="contactsList"></div>
+    </div>
+
+    <!-- PAGE VENTES -->
+    <div class="page" id="page-ventes">
+      <div class="section-title" style="margin-top:4px;">Historique des ventes</div>
+      <div id="ventesList"></div>
+    </div>
+
+    <!-- PAGE STATS -->
+    <div class="page" id="page-stats">
+      <div class="kpi-grid" id="kpiGrid"></div>
+      <div class="chart-wrap">
+        <div class="chart-lbl">Marge par vente</div>
+        <div class="bar-chart" id="margeChart"></div>
+      </div>
+      <div class="chart-wrap">
+        <div class="chart-lbl">Stock par marque</div>
+        <div id="distribChart"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <div class="botnav">
+    <button class="botnav-btn active" onclick="showPage('stock',this)">
+      <span class="icon">🚗</span>
+      <div class="tab-indicator"></div>
+      <span>Stock</span>
+    </button>
+    <button class="botnav-btn" onclick="showPage('contacts',this)">
+      <span class="icon">👤</span>
+      <div class="tab-indicator"></div>
+      <span>Contacts</span>
+    </button>
+    <button class="botnav-btn" onclick="showPage('ventes',this)">
+      <span class="icon">📋</span>
+      <div class="tab-indicator"></div>
+      <span>Ventes</span>
+    </button>
+    <button class="botnav-btn" onclick="showPage('stats',this)">
+      <span class="icon">📊</span>
+      <div class="tab-indicator"></div>
+      <span>Stats</span>
+    </button>
+  </div>
+</div>
+
+<!-- FAB + -->
+<button class="fab" id="fabBtn" onclick="openFab()">＋</button>
+
+<!-- DRAWER: VÉHICULE -->
+<div class="drawer-bg" id="carDrawerBg">
+  <div class="drawer">
+    <div class="drawer-handle"></div>
+    <div class="drawer-title" id="carDrawerTitle">Nouveau véhicule</div>
+    <div class="drawer-body">
+      <div class="form-2col">
+        <div class="form-row"><label>Marque</label><input id="fMarque" placeholder="BMW" oninput="updatePreview()"></div>
+        <div class="form-row"><label>Modèle</label><input id="fModele" placeholder="Série 3" oninput="updatePreview()"></div>
+      </div>
+      <div class="form-2col">
+        <div class="form-row"><label>Année</label><input id="fAnnee" type="number" placeholder="2020" inputmode="numeric"></div>
+        <div class="form-row"><label>Km</label><input id="fKm" type="number" placeholder="50000" inputmode="numeric"></div>
+      </div>
+      <div class="form-2col">
+        <div class="form-row"><label>Prix achat (€)</label><input id="fAchat" type="number" placeholder="12000" inputmode="decimal" oninput="updatePreview()"></div>
+        <div class="form-row"><label>Prix vente (€)</label><input id="fVente" type="number" placeholder="16000" inputmode="decimal" oninput="updatePreview()"></div>
+      </div>
+      <div class="marge-preview" id="margePreview">
+        <span style="font-size:12px;color:var(--txt2);">Marge estimée</span>
+        <strong id="margeVal" style="color:var(--txt2);">— €</strong>
+      </div>
+      <div class="form-row"><label>Statut</label>
+        <select id="fStatut">
+          <option>Disponible</option><option>Réservé</option><option>Vendu</option>
+        </select>
+      </div>
+      <div class="form-row"><label>Notes (optionnel)</label>
+        <input id="fNotes" placeholder="Révision faite, CT ok...">
+      </div>
+    </div>
+    <div class="drawer-actions">
+      <button class="btn btn-primary btn-block" onclick="saveCar()" style="flex:1;">Enregistrer</button>
+      <button class="btn btn-outline" onclick="closeDrawer('carDrawerBg')" style="padding:14px 18px;">✕</button>
+    </div>
+  </div>
+</div>
+
+<!-- DRAWER: CONTACT -->
+<div class="drawer-bg" id="contactDrawerBg">
+  <div class="drawer">
+    <div class="drawer-handle"></div>
+    <div class="drawer-title" id="contactDrawerTitle">Nouveau contact</div>
+    <div class="drawer-body">
+      <div class="form-2col">
+        <div class="form-row"><label>Prénom</label><input id="cPrenom" placeholder="Jean"></div>
+        <div class="form-row"><label>Nom</label><input id="cNom" placeholder="Dupont"></div>
+      </div>
+      <div class="form-row"><label>Téléphone</label><input id="cTel" type="tel" placeholder="06 12 34 56 78" inputmode="tel"></div>
+      <div class="form-row"><label>Email</label><input id="cEmail" type="email" placeholder="jean@email.com" inputmode="email"></div>
+      <div class="form-row"><label>Recherche / intérêt</label><input id="cInterest" placeholder="ex: SUV diesel, budget 20k€"></div>
+      <div class="form-row"><label>Statut</label>
+        <select id="cStatut">
+          <option>Prospect chaud</option>
+          <option>En négociation</option>
+          <option>Client</option>
+          <option>Froid</option>
+        </select>
+      </div>
+      <div class="form-row"><label>Notes</label><input id="cNotes" placeholder="Rappeler lundi matin..."></div>
+    </div>
+    <div class="drawer-actions">
+      <button class="btn btn-primary btn-block" onclick="saveContact()" style="flex:1;">Enregistrer</button>
+      <button class="btn btn-outline" onclick="closeDrawer('contactDrawerBg')" style="padding:14px 18px;">✕</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── DATA ──
+let cars = [
+  {id:1,marque:'BMW',modele:'Série 5 530d',annee:2019,km:78000,achat:22000,vente:27500,statut:'Disponible',notes:'Révisé, pneus neufs'},
+  {id:2,marque:'Porsche',modele:'Cayenne S',annee:2018,km:95000,achat:38000,vente:46900,statut:'Réservé',notes:''},
+  {id:3,marque:'Audi',modele:'A4 TDI S-Line',annee:2020,km:52000,achat:18500,vente:23800,statut:'Disponible',notes:'CT valide 2025'},
+  {id:4,marque:'Mercedes',modele:'Classe C AMG',annee:2021,km:31000,achat:31000,vente:38500,statut:'Disponible',notes:''},
+  {id:5,marque:'Volkswagen',modele:'Golf GTI',annee:2020,km:44000,achat:16000,vente:20900,statut:'Vendu',dateVente:'2024-11-10',notes:''},
+  {id:6,marque:'Renault',modele:'Mégane RS',annee:2019,km:61000,achat:14000,vente:18200,statut:'Vendu',dateVente:'2024-12-03',notes:''},
+  {id:7,marque:'Peugeot',modele:'508 GT',annee:2022,km:19000,achat:24000,vente:30000,statut:'Disponible',notes:'1ère main'},
+  {id:8,marque:'Ferrari',modele:'California T',annee:2016,km:22000,achat:120000,vente:148000,statut:'Disponible',notes:'Carnet entretien complet'},
+];
+let contacts = [
+  {id:1,prenom:'Thomas',nom:'Bernard',tel:'06 12 34 56 78',email:'thomas.b@gmail.com',interest:'SUV haut de gamme, budget 45k€',statut:'Prospect chaud',notes:'Rappeler mardi'},
+  {id:2,prenom:'Sophie',nom:'Martin',tel:'07 98 76 54 32',email:'s.martin@pro.fr',interest:'Berline break diesel',statut:'En négociation',notes:'Intéressée par la A4'},
+  {id:3,prenom:'Marc',nom:'Leroy',tel:'06 55 44 33 22',email:'m.leroy@email.com',interest:'Sportive <25k€',statut:'Client',notes:'A acheté la Golf GTI'},
+];
+let nextCarId=9,nextContactId=4,editCarId=null,editContactId=null,currentFilter='',currentPage='stock';
+
+const EMOJIS={BMW:'🚙',Mercedes:'🚘',Audi:'🚗',Porsche:'🏎️',Renault:'🚙',Peugeot:'🚗',Citroën:'🚙',Volkswagen:'🚗',Ford:'🚙',Toyota:'🚗',Ferrari:'🏎️',Lamborghini:'🏎️',Maserati:'🏎️'};
+const STATUT_COLORS={
+  'Prospect chaud':'background:#fff3e0;color:#e65100',
+  'En négociation':'background:#e3f2fd;color:#1565c0',
+  'Client':'background:#e8f5e9;color:#2e7d32',
+  'Froid':'background:#f3f3f3;color:#666'
+};
+
+function fmt(n){return Number(n).toLocaleString('fr-FR')+' €';}
+function marge(c){return c.vente-c.achat;}
+function emoji(m){return EMOJIS[m]||'🚗';}
+function initials(p,n){return (p[0]||'')+(n[0]||'');}
+
+// ── NAV ──
+function showPage(name,btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.botnav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  btn.classList.add('active');
+  currentPage=name;
+  document.getElementById('fabBtn').style.display=name==='ventes'?'none':'flex';
+  if(name==='contacts')renderContacts();
+  if(name==='ventes')renderVentes();
+  if(name==='stats')renderStats();
+  document.getElementById('content').scrollTop=0;
+}
+
+function openFab(){
+  if(currentPage==='contacts')openContactDrawer();
+  else openCarDrawer();
+}
+
+// ── FILTER ──
+function setFilter(el,val){
+  document.querySelectorAll('.pill').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  currentFilter=val;
+  renderStock();
+}
+
+// ── STOCK ──
+function renderStock(){
+  const q=(document.getElementById('searchInput').value||'').toLowerCase();
+  const filtered=cars.filter(c=>{
+    const match=(c.marque+' '+c.modele).toLowerCase().includes(q);
+    const st=!currentFilter||c.statut===currentFilter;
+    return match&&st;
+  });
+  const grid=document.getElementById('carsGrid');
+  if(!filtered.length){
+    grid.innerHTML='<div class="empty"><div class="empty-icon">🔍</div><p>Aucun véhicule trouvé</p></div>';
+    return;
+  }
+  grid.innerHTML=filtered.map(c=>{
+    const m=marge(c);
+    const bClass=c.statut==='Disponible'?'badge-dispo':c.statut==='Réservé'?'badge-reserve':'badge-vendu';
+    const mClass=m>=0?'marge-pos':'marge-neg';
+    return `<div class="car-card">
+      <div class="car-head">
+        <div class="car-emoji">${emoji(c.marque)}</div>
+        <div class="car-info">
+          <div class="car-name">${c.marque} ${c.modele}</div>
+          <div class="car-meta">${c.annee} · ${Number(c.km).toLocaleString('fr-FR')} km</div>
+          <div class="badge ${bClass}">${c.statut}</div>
+        </div>
+      </div>
+      <div class="car-prices">
+        <div>
+          <div class="price-achat">Acheté : ${fmt(c.achat)}</div>
+          <div class="price-vente">${fmt(c.vente)}</div>
+        </div>
+        <div class="${mClass}">${m>=0?'+':''}${fmt(m)}</div>
+      </div>
+      ${c.notes?`<div style="padding:6px 12px 8px;font-size:11px;color:var(--txt2);">📝 ${c.notes}</div>`:''}
+      <div class="car-actions">
+        <button class="btn btn-outline btn-sm" onclick="openCarDrawer(${c.id})">✏️ Modifier</button>
+        ${c.statut!=='Vendu'?`<button class="btn btn-gold btn-sm" onclick="markSold(${c.id})">✓ Vendu</button>`:''}
+        <button class="btn btn-outline btn-sm" onclick="deleteCar(${c.id})" style="color:var(--rouge);">🗑</button>
+      </div>
+    </div>`;
+  }).join('');
+  updateHeader();
+}
+
+function updateHeader(){
+  const stock=cars.filter(c=>c.statut!=='Vendu').length;
+  const mr=cars.filter(c=>c.statut==='Vendu').reduce((s,c)=>s+marge(c),0);
+  document.getElementById('hStock').textContent=stock;
+  document.getElementById('hMarge').textContent=(mr>=0?'+':'')+Math.round(mr/1000)+'k€';
+}
+
+function markSold(id){
+  if(!confirm('Marquer ce véhicule comme vendu ?'))return;
+  const c=cars.find(x=>x.id===id);
+  c.statut='Vendu';
+  c.dateVente=new Date().toISOString().slice(0,10);
+  renderStock();
+}
+function deleteCar(id){
+  if(!confirm('Supprimer ce véhicule ?'))return;
+  cars=cars.filter(c=>c.id!==id);
+  renderStock();
+}
+
+// ── CAR DRAWER ──
+function openCarDrawer(id=null){
+  editCarId=id;
+  if(id){
+    const c=cars.find(x=>x.id===id);
+    document.getElementById('carDrawerTitle').textContent='Modifier le véhicule';
+    document.getElementById('fMarque').value=c.marque;
+    document.getElementById('fModele').value=c.modele;
+    document.getElementById('fAnnee').value=c.annee;
+    document.getElementById('fKm').value=c.km;
+    document.getElementById('fAchat').value=c.achat;
+    document.getElementById('fVente').value=c.vente;
+    document.getElementById('fStatut').value=c.statut;
+    document.getElementById('fNotes').value=c.notes||'';
+  } else {
+    document.getElementById('carDrawerTitle').textContent='Nouveau véhicule';
+    ['fMarque','fModele','fAnnee','fKm','fAchat','fVente','fNotes'].forEach(f=>document.getElementById(f).value='');
+    document.getElementById('fStatut').value='Disponible';
+  }
+  updatePreview();
+  document.getElementById('carDrawerBg').classList.add('open');
+}
+
+function updatePreview(){
+  const a=parseFloat(document.getElementById('fAchat').value)||0;
+  const v=parseFloat(document.getElementById('fVente').value)||0;
+  const m=v-a;
+  const el=document.getElementById('margeVal');
+  if(!a&&!v){el.textContent='— €';el.style.color='var(--txt2)';return;}
+  el.textContent=(m>=0?'+':'')+Number(m).toLocaleString('fr-FR')+' €';
+  el.style.color=m>=0?'#2e7d32':'var(--rouge)';
+}
+
+function saveCar(){
+  const d={
+    marque:document.getElementById('fMarque').value.trim(),
+    modele:document.getElementById('fModele').value.trim(),
+    annee:parseInt(document.getElementById('fAnnee').value)||2020,
+    km:parseInt(document.getElementById('fKm').value)||0,
+    achat:parseFloat(document.getElementById('fAchat').value)||0,
+    vente:parseFloat(document.getElementById('fVente').value)||0,
+    statut:document.getElementById('fStatut').value,
+    notes:document.getElementById('fNotes').value.trim(),
+  };
+  if(!d.marque||!d.modele){alert('Marque et modèle requis');return;}
+  if(editCarId){
+    const idx=cars.findIndex(c=>c.id===editCarId);
+    cars[idx]={...cars[idx],...d};
+    if(d.statut==='Vendu'&&!cars[idx].dateVente)cars[idx].dateVente=new Date().toISOString().slice(0,10);
+  } else {
+    const car={id:nextCarId++,...d};
+    if(d.statut==='Vendu')car.dateVente=new Date().toISOString().slice(0,10);
+    cars.push(car);
+  }
+  closeDrawer('carDrawerBg');
+  renderStock();
+}
+
+// ── CONTACTS ──
+function renderContacts(){
+  const list=document.getElementById('contactsList');
+  if(!contacts.length){
+    list.innerHTML='<div class="empty"><div class="empty-icon">👤</div><p>Aucun contact enregistré</p></div>';
+    return;
+  }
+  list.innerHTML=contacts.map(c=>`
+    <div class="contact-card">
+      <div class="avatar">${initials(c.prenom,c.nom)}</div>
+      <div class="contact-info">
+        <div class="contact-name">${c.prenom} ${c.nom}</div>
+        <div class="contact-meta">${c.tel}${c.email?' · '+c.email:''}</div>
+        ${c.interest?`<div class="contact-interest">🔍 ${c.interest}</div>`:''}
+        <div style="margin-top:4px;"><span style="font-size:10px;padding:2px 8px;border-radius:4px;${STATUT_COLORS[c.statut]||''}">${c.statut}</span></div>
+        ${c.notes?`<div style="font-size:11px;color:var(--txt2);margin-top:3px;">📝 ${c.notes}</div>`:''}
+      </div>
+      <div class="contact-actions">
+        <a href="tel:${c.tel.replace(/\s/g,'')}" class="icon-btn">📞</a>
+        <div class="icon-btn" onclick="openContactDrawer(${c.id})">✏️</div>
+        <div class="icon-btn" onclick="deleteContact(${c.id})" style="color:var(--rouge);">🗑</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function openContactDrawer(id=null){
+  editContactId=id;
+  if(id){
+    const c=contacts.find(x=>x.id===id);
+    document.getElementById('contactDrawerTitle').textContent='Modifier le contact';
+    document.getElementById('cPrenom').value=c.prenom;
+    document.getElementById('cNom').value=c.nom;
+    document.getElementById('cTel').value=c.tel;
+    document.getElementById('cEmail').value=c.email;
+    document.getElementById('cInterest').value=c.interest;
+    document.getElementById('cStatut').value=c.statut;
+    document.getElementById('cNotes').value=c.notes||'';
+  } else {
+    document.getElementById('contactDrawerTitle').textContent='Nouveau contact';
+    ['cPrenom','cNom','cTel','cEmail','cInterest','cNotes'].forEach(f=>document.getElementById(f).value='');
+    document.getElementById('cStatut').value='Prospect chaud';
+  }
+  document.getElementById('contactDrawerBg').classList.add('open');
+}
+
+function saveContact(){
+  const d={
+    prenom:document.getElementById('cPrenom').value.trim(),
+    nom:document.getElementById('cNom').value.trim(),
+    tel:document.getElementById('cTel').value.trim(),
+    email:document.getElementById('cEmail').value.trim(),
+    interest:document.getElementById('cInterest').value.trim(),
+    statut:document.getElementById('cStatut').value,
+    notes:document.getElementById('cNotes').value.trim(),
+  };
+  if(!d.prenom||!d.nom){alert('Prénom et nom requis');return;}
+  if(editContactId){
+    const idx=contacts.findIndex(c=>c.id===editContactId);
+    contacts[idx]={...contacts[idx],...d};
+  } else {
+    contacts.push({id:nextContactId++,...d});
+  }
+  closeDrawer('contactDrawerBg');
+  renderContacts();
+}
+
+function deleteContact(id){
+  if(!confirm('Supprimer ce contact ?'))return;
+  contacts=contacts.filter(c=>c.id!==id);
+  renderContacts();
+}
+
+// ── VENTES ──
+function renderVentes(){
+  const vendus=cars.filter(c=>c.statut==='Vendu');
+  const list=document.getElementById('ventesList');
+  if(!vendus.length){
+    list.innerHTML='<div class="empty"><div class="empty-icon">📋</div><p>Aucune vente enregistrée</p></div>';
+    return;
+  }
+  list.innerHTML=vendus.map(c=>{
+    const m=marge(c);
+    return `<div class="vente-row">
+      <div class="vente-row-top">
+        <div>
+          <div class="vente-car">${emoji(c.marque)} ${c.marque} ${c.modele}</div>
+          <div style="font-size:11px;color:var(--txt2);margin-top:1px;">${c.annee} · ${Number(c.km).toLocaleString('fr-FR')} km</div>
+        </div>
+        <span class="vente-badge" style="${m>=0?'background:#e8f5e9;color:#2e7d32':'background:#ffebee;color:var(--rouge)'}">${m>=0?'+':''}${fmt(m)}</span>
+      </div>
+      <div class="vente-row-bot">
+        <span>Achat : ${fmt(c.achat)}</span>
+        <span>Vente : ${fmt(c.vente)}</span>
+        <span>📅 ${c.dateVente||'—'}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── STATS ──
+function renderStats(){
+  const vendus=cars.filter(c=>c.statut==='Vendu');
+  const stock=cars.filter(c=>c.statut!=='Vendu');
+  const ca=vendus.reduce((s,c)=>s+c.vente,0);
+  const mr=vendus.reduce((s,c)=>s+marge(c),0);
+  const avgM=vendus.length?Math.round(mr/vendus.length):0;
+  const txM=ca?Math.round((mr/ca)*100):0;
+  const valStock=stock.reduce((s,c)=>s+c.achat,0);
+  document.getElementById('kpiGrid').innerHTML=[
+    ['Véhicules vendus',vendus.length,''],
+    ['CA total',Number(ca).toLocaleString('fr-FR')+' €',''],
+    ['Marge totale',Number(mr).toLocaleString('fr-FR')+' €',''],
+    ['Marge moy.',Number(avgM).toLocaleString('fr-FR')+' €','par véhicule'],
+    ['Taux de marge',txM+'%','sur CA'],
+    ['Val. stock',Number(valStock).toLocaleString('fr-FR')+' €','en achat'],
+  ].map(([l,v,s])=>`<div class="kpi-card"><div class="kpi-lbl">${l}</div><div class="kpi-val">${v}</div>${s?`<div class="kpi-sub">${s}</div>`:''}</div>`).join('');
+
+  if(vendus.length){
+    const maxM=Math.max(...vendus.map(c=>marge(c)));
+    document.getElementById('margeChart').innerHTML=vendus.map(c=>{
+      const m=marge(c);
+      const h=Math.max(6,Math.round((m/maxM)*68));
+      return `<div class="bar-col">
+        <div class="bar-val2">${m>=0?'+':''}${Math.round(m/1000)}k</div>
+        <div class="bar" style="height:${h}px;background:${m>=0?'var(--rouge)':'#e74c3c'};"></div>
+        <div class="bar-name">${c.marque.slice(0,3)}</div>
+      </div>`;
+    }).join('');
+  } else {
+    document.getElementById('margeChart').innerHTML='<p style="font-size:12px;color:var(--txt2);">Aucune vente</p>';
+  }
+
+  const marques={};
+  cars.forEach(c=>{marques[c.marque]=(marques[c.marque]||0)+1;});
+  const total=cars.length;
+  document.getElementById('distribChart').innerHTML=Object.entries(marques).sort((a,b)=>b[1]-a[1]).map(([m,n])=>
+    `<div class="distrib-row">
+      <div class="distrib-lbl">${m}</div>
+      <div class="distrib-bg"><div class="distrib-fill" style="width:${Math.round((n/total)*100)}%"></div></div>
+      <div class="distrib-n">${n}</div>
+    </div>`
+  ).join('');
+}
+
+// ── UTILS ──
+function closeDrawer(id){
+  document.getElementById(id).classList.remove('open');
+}
+document.querySelectorAll('.drawer-bg').forEach(bg=>{
+  bg.addEventListener('click',e=>{if(e.target===bg)bg.classList.remove('open');});
+});
+
+renderStock();
+</script>
+</body>
+</html>
